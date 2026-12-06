@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from core.access import allow
 from core.db import transaction
 from core.jobs import enqueue
-from domain import alerts, assessments, shape_readings
+from domain import alerts, assessments, handover, shape_readings
 
 router=APIRouter(tags=["Shape and tag evidence"])
 
@@ -31,7 +31,14 @@ def alert(code:str,_user=Depends(allow())):
 def compare(code:str,_user=Depends(allow("operator","admin"))):
     with transaction() as conn:
         alerts.get(conn,code)
-        return enqueue(conn,"classify_shape",{"alert":code})
+        # Acceptance is the pinning point: the judgment job carries the kit
+        # that is active now, even if a later handover replaces it before the
+        # worker records the result. A paused kit rejects new orders.
+        active_set = handover.guard_intake(conn)
+        payload={"alert":code}
+        if active_set is not None:
+            payload["handover"]=active_set["code"]
+        return enqueue(conn,"classify_shape",payload)
 
 
 @router.get("/shape-assessments/{ident}")

@@ -15,4 +15,6 @@ def seed(conn):
             for i in range(20):
                 offset=[(((i*factor) % 17)-8)*.007 for factor in (3,5,7)]
                 samples.append((f"{form.upper()}-{i:02}",form,*(x+y for x,y in zip(center,offset,strict=True))))
-        cursor.executemany("INSERT INTO reference_shapes VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",samples)
+        cursor.executemany(
+            "INSERT INTO reference_shapes(ref,growth_form,leaflet_ratio,thickness,edge_variation) "
+            "VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",samples)

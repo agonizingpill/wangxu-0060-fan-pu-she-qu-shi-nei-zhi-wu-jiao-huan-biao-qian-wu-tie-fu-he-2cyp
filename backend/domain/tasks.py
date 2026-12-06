@@ -5,5 +5,5 @@ from domain.assessments import run as assess
 
 def run(conn,kind,payload):
     if kind=="classify_shape":
-        return assess(conn,payload["alert"])
+        return assess(conn,payload["alert"],payload.get("handover"))
     raise DomainError(422,"Unknown growth form job")
